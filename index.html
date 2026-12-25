@@ -3268,20 +3268,34 @@ button.primary,.primary{background:var(--accent);border-color:var(--accent);colo
 
 
 <style id="legendiz-funnel-column-proportions">
-/* Меняем только ширину колонок воронки; высота остаётся по числу карточек. */
+/* Колонки остаются внутри панели; прокрутка происходит только внутри самой воронки. */
+#tab-pipeline{min-width:0;max-width:100%}
+#tab-pipeline .pipeline-wrap{
+  display:grid;
+  grid-template-columns:repeat(7,280px);
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  align-items:start;
+}
 #tab-pipeline .pipeline-col{
-  flex:0 0 300px;
-  width:300px;
-  max-width:300px;
-  min-height:0;
+  box-sizing:border-box;
+  width:280px;
+  min-width:280px;
+  max-width:280px;
   height:max-content;
+  min-height:0;
+  max-height:none;
+  align-self:start;
+  overflow:visible;
 }
 @media(max-width:640px){
-  #tab-pipeline .pipeline-col{
-    flex-basis:280px;
-    width:280px;
-    max-width:280px;
-  }
+  #tab-pipeline .pipeline-wrap{grid-template-columns:repeat(7,260px)}
+  #tab-pipeline .pipeline-col{width:260px;min-width:260px;max-width:260px}
 }
 </style>
 
