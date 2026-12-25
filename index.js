@@ -3083,8 +3083,8 @@ async function avitoAdsAnalyticsOp(sql, profile, input = {}) {
         for (const rawId of ids) {
           const itemId = String(rawId || "");
           if (!/^\d+$/.test(itemId) || itemId === "0") continue;
-          if (!itemOwners.has(itemId)) itemOwners.set(itemId, new Set());
-          itemOwners.get(itemId).add(String(employeeMap[employeeId]));
+          if (!itemOwners.has(itemId)) itemOwners.set(itemId, new Map());
+          itemOwners.get(itemId).set(employeeId, String(employeeMap[employeeId]));
         }
         lastItemId = ids.length ? String(ids[ids.length - 1]) : null;
         page++;
@@ -3103,14 +3103,23 @@ async function avitoAdsAnalyticsOp(sql, profile, input = {}) {
   for (let start = 0; start < toCheck.length; start += 10) {
     const batch = toCheck.slice(start, start + 10);
     const results = await Promise.all(batch.map(async ([itemId, owners]) => {
-      const profileId = [...owners][0];
-      try {
-        const response = await fetch("https://api.avito.ru/core/v1/accounts/" + encodeURIComponent(accountId) + "/items/" + encodeURIComponent(itemId) + "/", {
+      const [employeeId, profileId] = [...owners.entries()][0];
+      const readItemInfo = async userId => {
+        const response = await fetch("https://api.avito.ru/core/v1/accounts/" + encodeURIComponent(userId) + "/items/" + encodeURIComponent(itemId) + "/", {
           headers: { ...headers, ...employeeHeaders }, signal: AbortSignal.timeout(15000)
         });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) return { profileId, status: "other", failed: true };
-        const status = String(data?.status?.value || data?.status || "").toLowerCase();
+        return { response, data };
+      };
+      try {
+        let info = await readItemInfo(accountId);
+        let status = String(info.data?.status?.value || info.data?.status || "").toLowerCase();
+        // Employee listings can be exposed under the employee's own Avito user ID.
+        if (!info.response.ok || status === "not_found" || status === "another_user") {
+          info = await readItemInfo(employeeId);
+          status = String(info.data?.status?.value || info.data?.status || "").toLowerCase();
+        }
+        if (!info.response.ok) return { profileId, status: "other", failed: true };
         return { profileId, status: ["active", "removed", "old", "blocked", "rejected"].includes(status) ? status : "other" };
       } catch { return { profileId, status: "other", failed: true }; }
     }));
