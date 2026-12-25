@@ -3243,4 +3243,199 @@ button.primary,.primary{background:var(--accent);border-color:var(--accent);colo
 @media(max-width:760px){input,select,textarea{font-size:16px}th,td{padding:9px 10px}button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+
+<style id="lz-compact-premium-refinement">
+/* LEGENDIZ — unified compact layout and control system */
+:root{
+ --lz-bg:#090b0d;--lz-panel:#12161a;--lz-panel-raised:#171c21;
+ --lz-border:#2a3036;--lz-border-soft:#22282e;--lz-text:#edf0f2;
+ --lz-muted:#929ba4;--lz-gold:#c2a064;--lz-gold-hover:#d0b278;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{background:var(--lz-bg);color:var(--lz-text)}
+#app{width:100%;max-width:100%;min-width:0}
+#app>.top{
+ width:100%;max-width:1720px;margin:0 auto;padding:12px clamp(14px,2vw,28px);
+ min-width:0;gap:16px;align-items:center
+}
+#app .top-tools{min-width:0;gap:8px;align-items:center;flex-wrap:wrap}
+#app .global-search-wrap{flex:1 1 260px;min-width:180px;max-width:460px}
+#app .user{min-width:0;max-width:100%;gap:8px}
+main.shell{
+ width:100%;max-width:1720px;margin:0 auto;padding:18px clamp(14px,2vw,28px) 36px;
+ grid-template-columns:minmax(205px,246px) minmax(0,1fr);
+ column-gap:18px;row-gap:12px;align-items:start;min-width:0
+}
+main.shell>.nav{width:100%;min-width:0;max-width:100%;align-self:start}
+main.shell>section{width:100%;max-width:100%;min-width:0;grid-column:2}
+main.shell>.workspace-crumbs{grid-column:1/-1;min-width:0;max-width:100%;margin:0 0 2px}
+#app.sidebar-collapsed main.shell{grid-template-columns:68px minmax(0,1fr)}
+#app .panel,#app .avito-section,#app .avito-hero,#app .avito-account,
+#app .task,#app .reportitem,#app .history-item,#app .pipeline-card{
+ min-width:0;max-width:100%;box-sizing:border-box
+}
+#app .panel{padding:18px;margin-top:12px;border-radius:14px}
+#app .panel>.toolbar:first-child{margin-top:0}
+#app h1,#app h2,#app h3,#app p{overflow-wrap:anywhere}
+#app h2{line-height:1.25}
+#app .muted,#app .subtle{line-height:1.45}
+#app .toolbar,#app .pipeline-toolbar,#app .actions,#app .avito-filters,
+#app .avito-account-actions,#app .avito-hero-actions,#app .avito-section-heading,
+#app .avm-actions,#app .avito-calls-filters,#app .avito-calls-toolbar{
+ display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;
+ gap:8px;min-width:0;max-width:100%
+}
+#app .toolbar>*,#app .pipeline-toolbar>*,#app .actions>*,
+#app .avito-filters>*,#app .avito-account-actions>*,
+#app .avito-hero-actions>*,#app .avito-section-heading>*,
+#app .avm-actions>*,#app .avito-calls-filters>*{min-width:0;max-width:100%}
+#app .toolbar h2,#app .avito-section-heading h2{margin:0}
+#app .toolbar .right{margin-left:auto}
+#app .toolbar input,#app .toolbar select,
+#app .pipeline-toolbar input,#app .pipeline-toolbar select,
+#app .avito-filters input,#app .avito-filters select,
+#app .avito-calls-filters input,#app .avito-calls-filters select{
+ flex:0 1 220px;width:auto;min-width:min(100%,150px);max-width:100%
+}
+#app .avito-filters label{display:flex;flex-direction:column;gap:6px;flex:0 1 260px;min-width:min(100%,180px);max-width:100%}
+#app button,#app .btn,#app input[type="button"],#app input[type="submit"],
+#app [role="button"],#login button{
+ width:auto;min-width:0;max-width:100%;min-height:36px;padding:8px 13px;
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ border-radius:9px;font:600 12.5px/1.25 Inter,Arial,sans-serif;
+ letter-spacing:0;white-space:normal;text-align:center;overflow-wrap:anywhere;
+ flex:0 0 auto;vertical-align:middle;transition:background .16s ease,border-color .16s ease,color .16s ease,transform .12s ease
+}
+#app button:hover:not(:disabled),#app .btn:hover:not(:disabled){filter:none;transform:translateY(-1px)}
+#app button:active:not(:disabled),#app .btn:active:not(:disabled){transform:translateY(0)}
+#app button.primary,#app .primary,#app button[type="submit"],
+#app input[type="submit"],#app .btn-primary{
+ background:linear-gradient(180deg,#c7a86f,#b49358)!important;
+ color:#17130d!important;border:1px solid #c2a064!important;
+ box-shadow:0 3px 10px rgba(0,0,0,.18)!important;font-weight:750
+}
+#app button.primary:hover:not(:disabled),#app .primary:hover:not(:disabled),
+#app button[type="submit"]:hover:not(:disabled){background:#d0b278!important;border-color:#d0b278!important}
+#app button.danger,#app .btn-danger,#app .danger{
+ background:#3a2426!important;color:#efc5c4!important;border:1px solid #694044!important
+}
+#app button.success,#app .btn-success{
+ background:#1b3025!important;color:#c2dfcc!important;border:1px solid #355744!important
+}
+#app button:disabled,#app .btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
+#app .nav button{width:100%;max-width:100%;justify-content:flex-start;text-align:left;white-space:normal;min-height:38px;padding:8px 10px}
+#app .nav .sidebar-toggle{width:32px;min-width:32px;padding:5px}
+#app .top-quick{min-height:34px;padding:7px 11px!important;white-space:nowrap}
+#app .user button{min-height:32px;padding:6px 10px}
+#login .primary{width:100%;min-height:43px}
+#app input,#app select,#app textarea{
+ min-width:0;max-width:100%;border-radius:9px;padding:9px 11px;line-height:1.35
+}
+#app input:focus,#app select:focus,#app textarea:focus{outline:none;box-shadow:0 0 0 3px rgba(194,160,100,.12)}
+#app .grid,#app .reportgrid,#app .quick-overview,#app .avito-stats{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;min-width:0
+}
+#app .stat{min-width:0;max-width:100%;padding:15px;border-radius:13px}
+#app .tablewrap,#app .avito-calls-scroll{width:100%;max-width:100%;min-width:0;overflow:auto;border-radius:11px}
+#app table{width:100%;max-width:100%;border-collapse:separate;border-spacing:0}
+#app th,#app td{padding:10px 12px;line-height:1.4;vertical-align:middle}
+#app td{overflow-wrap:anywhere}
+#app .pipeline-wrap{width:100%;max-width:100%;min-width:0;overflow-x:auto;padding-bottom:8px}
+#app .pipeline-col{min-width:220px;max-width:260px;flex:0 0 240px}
+#app .pipeline-card{overflow:hidden}
+#app .pipeline-card-actions{justify-content:stretch;align-items:stretch}
+#app .pipeline-card-actions button{width:100%;min-width:0;white-space:normal}
+#app .modal{width:min(720px,calc(100vw - 28px));max-width:calc(100vw - 28px);min-width:0}
+#app .formgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#app .formgrid>*{min-width:0;max-width:100%}
+
+/* Avito tracker: consistent section rhythm, no isolated centered controls */
+#tab-avito{min-width:0;width:100%;max-width:100%}
+#tab-avito .avito-page{width:100%;max-width:1480px;margin:0 auto;display:flex;flex-direction:column;gap:12px;min-width:0}
+#tab-avito .avito-hero{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;padding:22px 24px;border-radius:16px}
+#tab-avito .avito-hero-copy{flex:1 1 340px;min-width:0}
+#tab-avito .avito-hero-actions{flex:0 1 auto;justify-content:flex-start;align-items:center}
+#tab-avito .avito-hero-actions button{margin:0}
+#tab-avito .avito-section{width:100%;padding:17px 19px;margin:0;border-radius:14px;overflow:hidden}
+#tab-avito .avito-section-heading{justify-content:space-between;align-items:center;gap:12px;margin:0 0 13px}
+#tab-avito .avito-section-heading>div{flex:1 1 340px;min-width:0}
+#tab-avito .avito-section-heading>button{margin:0 0 0 auto;align-self:center}
+#tab-avito .avito-section-heading p{margin:5px 0 0;max-width:850px;line-height:1.45}
+#tab-avito .avito-filters{align-items:flex-end;justify-content:flex-start;gap:9px}
+#tab-avito .avito-filters>button{align-self:flex-end}
+#tab-avito .avito-account-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:9px;min-width:0}
+#tab-avito .avito-account-actions{justify-content:flex-start!important;margin-top:12px}
+#tab-avito .avito-account-actions button{margin:0!important}
+#tab-avito .avito-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+#tab-avito .avito-calls-filters{align-items:center;justify-content:flex-start}
+#tab-avito .avito-calls-toolbar{justify-content:space-between}
+#tab-avito .avito-calls-total{min-height:32px;padding:6px 10px}
+#tab-avito .avito-section button{margin:0}
+#tab-avito .avito-section button:not(.primary):not(.danger){
+ background:#1b2025!important;color:#dce1e5!important;border:1px solid #353d44!important
+}
+#tab-avito .avito-section button:not(.primary):not(.danger):hover{
+ background:#252c32!important;border-color:#59636d!important
+}
+#tab-avito .avito-section button.primary{
+ background:linear-gradient(180deg,#c7a86f,#b49358)!important;color:#17130d!important;border-color:#c2a064!important
+}
+#tab-avito .avito-technical-details,#tab-avito .avito-notice{max-width:100%;min-width:0;overflow-wrap:anywhere}
+#tab-avito .avito-table{min-width:760px}
+#tab-avito .avito-table th{white-space:nowrap}
+#tab-avito .avito-table td{max-width:340px}
+#tab-avito .avm-actions{justify-content:flex-start}
+#tab-avito .avm-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:9px}
+#tab-avito .avm-stat{min-width:0}
+#tab-avito .avm-chat-row{min-width:0;max-width:100%}
+
+/* Smaller screens: stack naturally, preserve readable controls and avoid overflow */
+@media(max-width:1100px){
+ main.shell{grid-template-columns:205px minmax(0,1fr);column-gap:13px}
+ #app .top-tools{gap:7px}
+}
+@media(max-width:900px){
+ #app>.top{padding:11px 14px}
+ main.shell{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 14px 28px}
+ main.shell>.workspace-crumbs{grid-column:1}
+ main.shell>section{grid-column:1}
+ #app .nav button{justify-content:flex-start}
+ #tab-avito .avito-hero{padding:18px}
+}
+@media(max-width:640px){
+ #app>.top{align-items:flex-start}
+ #app .top-tools{width:100%;display:flex;align-items:center}
+ #app .global-search-wrap{flex:1 1 100%;max-width:none;order:5}
+ #app .user{width:100%;justify-content:space-between}
+ main.shell{padding:10px 9px 24px}
+ #app .panel{padding:13px;margin-top:9px}
+ #app .toolbar,#app .pipeline-toolbar,#app .avito-filters{gap:7px}
+ #app .toolbar input,#app .toolbar select,#app .pipeline-toolbar input,#app .pipeline-toolbar select,
+ #app .avito-filters input,#app .avito-filters select{flex:1 1 145px;width:100%;min-width:0}
+ #app .formgrid{grid-template-columns:minmax(0,1fr)}
+ #app .formgrid .wide{grid-column:1}
+ #app .reportgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .modal{padding:15px}
+ #tab-avito .avito-section{padding:14px}
+ #tab-avito .avito-hero{padding:16px;gap:12px}
+ #tab-avito .avito-hero-actions{width:100%}
+ #tab-avito .avito-section-heading{align-items:flex-start}
+ #tab-avito .avito-section-heading>div{flex-basis:100%}
+ #tab-avito .avito-section-heading>button{margin-left:0;align-self:flex-start}
+ #tab-avito .avito-account-list{grid-template-columns:minmax(0,1fr)}
+ #tab-avito .avito-filters label{flex:1 1 100%;min-width:0}
+ #tab-avito .avito-filters>button{align-self:stretch}
+ #tab-avito .avito-calls-toolbar{align-items:flex-start}
+ #tab-avito .avito-calls-filters input{flex:1 1 100%}
+}
+@media(max-width:420px){
+ #app button,#app .btn{min-height:34px;padding:7px 9px;font-size:12px}
+ #app .top-quick{flex:1 1 auto}
+ #app .grid,#app .reportgrid,#app .quick-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #app .stat{padding:10px}
+ #app th,#app td{padding:8px 9px}
+}
+</style>
+
 </body></html>
