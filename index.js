@@ -3640,7 +3640,7 @@ async function avitoReconcileCallOwners(sql, state, limit = 10000) {
       // Обновление снимка объявлений не должно снимать уже назначенные звонки.
       if (!conflict && evidence.ids.length === 0 && source === "avito_item_owner_snapshot"
           && activeProfileIds.has(String(call.owner_id || ""))) continue;
-      if (call.owner_id && automaticSources.has(source)) {
+      if (conflict || (call.owner_id && automaticSources.has(source))) {
         if (reassigned >= limit) { remaining++; continue; }
         await putDoc(sql, "avito_calls", call.id, {
           ...call, owner_id: null, unassigned: true,
