@@ -3305,4 +3305,41 @@ button.primary,.primary{background:var(--accent);border-color:var(--accent);colo
 }
 </style>
 
+
+<style id="legendiz-sales-pipeline-column-polish">
+/* Выравниваем внутренние границы колонок и карточек, чтобы скругления не упирались друг в друга. */
+#tab-pipeline .pipeline-wrap{
+  column-gap:12px!important;
+  row-gap:12px!important;
+  padding:5px 3px 15px!important;
+}
+#tab-pipeline .pipeline-col{
+  padding:12px!important;
+  border-radius:15px!important;
+  border-color:#303840!important;
+  background:linear-gradient(155deg,#12171b,#101418)!important;
+}
+#tab-pipeline .pipeline-head{
+  margin:0 1px 10px!important;
+  padding:2px 3px 10px!important;
+  border-bottom:1px solid #303840!important;
+  min-width:0;
+}
+#tab-pipeline .pipeline-head> :first-child{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#tab-pipeline .pipeline-count{flex:0 0 auto}
+#tab-pipeline .pipeline-card{
+  display:block;
+  width:calc(100% - 2px)!important;
+  max-width:calc(100% - 2px)!important;
+  margin:0 auto 9px!important;
+  border-radius:11px!important;
+  box-sizing:border-box!important;
+}
+#tab-pipeline .pipeline-card:last-child{margin-bottom:0!important}
+#tab-pipeline .pipeline-card-actions{gap:5px!important}
+</style>
+
 </body></html>
