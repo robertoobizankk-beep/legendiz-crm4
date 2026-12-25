@@ -3307,10 +3307,10 @@ button.primary,.primary{background:var(--accent);border-color:var(--accent);colo
 
 
 <style id="legendiz-sales-pipeline-column-polish">
-/* Выравниваем внутренние границы колонок и карточек, чтобы скругления не упирались друг в друга. */
+/* Единая внутренняя геометрия: заголовок, разделитель и карточки используют одну ширину. */
 #tab-pipeline .pipeline-wrap{
-  column-gap:12px!important;
-  row-gap:12px!important;
+  column-gap:10px!important;
+  row-gap:10px!important;
   padding:5px 3px 15px!important;
 }
 #tab-pipeline .pipeline-col{
@@ -3320,10 +3320,13 @@ button.primary,.primary{background:var(--accent);border-color:var(--accent);colo
   background:linear-gradient(155deg,#12171b,#101418)!important;
 }
 #tab-pipeline .pipeline-head{
-  margin:0 1px 10px!important;
-  padding:2px 3px 10px!important;
-  border-bottom:1px solid #303840!important;
+  margin:0 0 10px!important;
+  padding:2px 0 9px!important;
   min-width:0;
+  background:transparent!important;
+  border:0!important;
+  border-bottom:1px solid #303840!important;
+  border-radius:0!important;
 }
 #tab-pipeline .pipeline-head> :first-child{
   min-width:0;
@@ -3332,9 +3335,9 @@ button.primary,.primary{background:var(--accent);border-color:var(--accent);colo
 #tab-pipeline .pipeline-count{flex:0 0 auto}
 #tab-pipeline .pipeline-card{
   display:block;
-  width:calc(100% - 2px)!important;
-  max-width:calc(100% - 2px)!important;
-  margin:0 auto 9px!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:0 0 9px!important;
   border-radius:11px!important;
   box-sizing:border-box!important;
 }
