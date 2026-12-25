@@ -3266,4 +3266,23 @@ button.primary,.primary{background:var(--accent);border-color:var(--accent);colo
 }
 </style>
 
+
+<style id="legendiz-funnel-column-proportions">
+/* Меняем только ширину колонок воронки; высота остаётся по числу карточек. */
+#tab-pipeline .pipeline-col{
+  flex:0 0 300px;
+  width:300px;
+  max-width:300px;
+  min-height:0;
+  height:max-content;
+}
+@media(max-width:640px){
+  #tab-pipeline .pipeline-col{
+    flex-basis:280px;
+    width:280px;
+    max-width:280px;
+  }
+}
+</style>
+
 </body></html>
