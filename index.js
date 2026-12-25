@@ -933,7 +933,7 @@ async function analyticsOp(sql, profile, input) {
   if (!isLeader(profile)) throw httpError("Аналитика отделов доступна только руководителю и БОССУ.", 403);
   const from = String(input.from || ""), to = String(input.to || ""), date = /^\d{4}-\d{2}-\d{2}$/;
   if (!date.test(from) || !date.test(to) || from > to) throw httpError("Укажите корректный период.", 400);
-  const [allLeads, activities, history, profiles, plans] = await Promise.all(["leads", "activities", "lead_stage_history", "profiles", "plans"].map(c => getCollection(sql, c)));
+  const [allLeads, activities, history, profiles, plans, avitoCalls] = await Promise.all(["leads", "activities", "lead_stage_history", "profiles", "plans", "avito_calls"].map(c => getCollection(sql, c)));
   const leads = allLeads.filter(lead => lead.is_archived !== true);
   const db = { leads, activities, history, profiles };
   const shift = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -992,8 +992,31 @@ async function analyticsOp(sql, profile, input) {
       not_contacted:rows.filter(x=>x.response===null&&leads.find(l=>l.id===x.lead_id)?.stage==="Заявка").length,
       by_employee:profiles.filter(p=>allowed.has(p.id)&&p.is_active!==false).map(p=>{const a=rows.filter(x=>x.owner_id===p.id),v=a.map(x=>x.response).filter(Number.isFinite);return {name:p.full_name||p.email,leads:a.length,average_first_contact_minutes:v.length?Math.round(v.reduce((s,x)=>s+x,0)/v.length):null,contacted:v.length}})};
   };
+  const callProfiles = profiles.filter(p => p.is_active !== false && ["manager", "sales", "agent"].includes(p.role));
+  const callRows = avitoCalls.filter(call => { const d = dayOf(call.occurred_at || call.call_time || call.created_at || ""); return d >= from && d <= to; });
+  const callStatus = call => {
+    const status = String(call.status || "").toLowerCase();
+    if (status === "answered" || status === "missed") return status;
+    return Number(call.talk_duration || 0) > 0 ? "answered" : "missed";
+  };
+  const callsByEmployee = callProfiles.map(person => {
+    const ownCalls = callRows.filter(call => String(call.owner_id || "") === String(person.id));
+    const answered = ownCalls.filter(call => callStatus(call) === "answered").length;
+    const missed = ownCalls.filter(call => callStatus(call) === "missed").length;
+    return { id: String(person.id), name: person.full_name || person.email || "Сотрудник", role: person.role,
+      answered, missed, total: answered + missed,
+      answer_rate: answered + missed ? Math.round(answered / (answered + missed) * 100) : null };
+  }).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "ru"));
+  const answeredTotal = callRows.filter(call => call.owner_id && callStatus(call) === "answered").length;
+  const missedTotal = callRows.filter(call => call.owner_id && callStatus(call) === "missed").length;
+  const unassignedCalls = callRows.filter(call => !call.owner_id).length;
+  const avitoCallStats = { total: answeredTotal + missedTotal + unassignedCalls,
+    answered: answeredTotal, missed: missedTotal, unassigned: unassignedCalls,
+    answer_rate: answeredTotal + missedTotal ? Math.round(answeredTotal / (answeredTotal + missedTotal) * 100) : null,
+    by_employee: callsByEmployee };
   return { managers: dept("managers"), agents: dept("agents"), all: dept("all"), trend, previous: [prevFrom, prevTo],
-    processing:{managers:processingFor(["manager","sales"]),agents:processingFor(["agent"])} };
+    processing:{managers:processingFor(["manager","sales"]),agents:processingFor(["agent"])},
+    avito_calls: avitoCallStats };
 }
 
 
@@ -2982,6 +3005,153 @@ async function avitoEmployeeItemsSync(sql, profile) {
   };
 }
 
+async function avitoAdsAnalyticsOp(sql, profile, input = {}) {
+  if (!isLeader(profile)) throw httpError("Аналитика объявлений Avito доступна только руководителю и БОССу.", 403);
+  const stateId = "corporate_calltracking";
+  const state = await getDoc(sql, "avito_view_state", stateId) || { id: stateId };
+  const cached = state.ads_analytics_cache;
+  const cacheAge = Date.now() - Date.parse(cached?.checked_at || "");
+  if (input.force !== true && cached?.checked_at && Number.isFinite(cacheAge) && cacheAge >= 0 && cacheAge < 10 * 60 * 1000) return { ...cached, cached: true };
+  const roster = Array.isArray(state.avito_employees) ? state.avito_employees : [];
+  const employeeMap = state.employee_profile_map || {};
+  if (!roster.length) throw httpError("Сначала загрузите список сотрудников Avito в разделе «Авито-Трек».", 409);
+  const profiles = await getCollection(sql, "profiles");
+  const eligible = new Map(profiles.filter(p => p.is_active !== false && ["manager", "sales", "agent"].includes(p.role)).map(p => [String(p.id), p]));
+  const mappedEmployees = roster.filter(employee => /^\d+$/.test(String(employee?.employee_id || "")) && eligible.has(String(employeeMap[String(employee.employee_id)] || "")));
+  if (!mappedEmployees.length) throw httpError("Нет сотрудников Avito, сопоставленных с активными профилями менеджеров или агентов CRM.", 409);
+  const accountId = String(state.avito_account_id || "").trim();
+  if (!/^\d+$/.test(accountId) || accountId === "0") throw httpError("Не найден ID корпоративного Avito-аккаунта. Сначала выполните проверку подключения и синхронизацию звонков.", 409);
+  const { clientId, clientSecret } = await getAvitoCredentials();
+  if (!clientId || !clientSecret) throw httpError("Не заданы корпоративные ключи Avito.", 503);
+  const tokenResponse = await fetch("https://api.avito.ru/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" },
+    body: new URLSearchParams({ grant_type: "client_credentials", client_id: clientId, client_secret: clientSecret }),
+    signal: AbortSignal.timeout(15000)
+  });
+  const tokenData = await tokenResponse.json().catch(() => ({}));
+  if (!tokenResponse.ok || !tokenData?.access_token) throw httpError("Avito не выдал токен для получения объявлений (HTTP " + tokenResponse.status + ").", 502);
+  const headers = { "Authorization": "Bearer " + String(tokenData.access_token), "Accept": "application/json" };
+  let employeeHeaders = {};
+  const ahResponse = await fetch("https://api.avito.ru/getAhInfoV1", { headers, signal: AbortSignal.timeout(15000) });
+  const ahData = await ahResponse.json().catch(() => ({}));
+  if (!ahResponse.ok) throw httpError("Не удалось определить иерархию аккаунтов Avito (HTTP " + ahResponse.status + ").", 502);
+  const isCompany = ahData?.company?.isCompany === true;
+  const companyIds = [...new Set((Array.isArray(ahData?.employees) ? ahData.employees : []).map(row => String(row?.avitoCompanyId || "")).filter(id => /^\d+$/.test(id)))];
+  if (!isCompany && companyIds.length > 1) throw httpError("Токен Avito связан с несколькими компаниями. Нельзя безопасно выбрать нужную иерархию.", 409);
+  if (!isCompany && companyIds.length === 1) employeeHeaders = { "X-Employee-Of": companyIds[0] };
+  const categories = new Set();
+  for (const entry of Object.values(state.item_owner_map_v2 || {})) {
+    const categoryId = Number(entry?.category_id || 0);
+    if (Number.isSafeInteger(categoryId) && categoryId > 0) categories.add(categoryId);
+  }
+  for (let page = 1; page <= 10; page++) {
+    const response = await fetch("https://api.avito.ru/core/v1/items?per_page=99&page=" + page + "&status=active", {
+      headers: { ...headers, ...employeeHeaders }, signal: AbortSignal.timeout(20000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw httpError("Не удалось получить категории объявлений Avito (HTTP " + response.status + ").", 502);
+    const resources = data?.resources || data?.result?.resources || data?.result?.items || data?.items || [];
+    const rows = Array.isArray(resources) ? resources : Array.isArray(resources?.items) ? resources.items : [];
+    for (const item of rows) {
+      const id = Number(item?.category?.id ?? item?.categoryId ?? item?.category_id ?? 0);
+      if (Number.isSafeInteger(id) && id > 0) categories.add(id);
+    }
+    if (rows.length < 99) break;
+  }
+  if (!categories.size) throw httpError("Avito не вернул ни одной категории. Синхронизация объявлений не может безопасно продолжиться.", 502);
+  const itemOwners = new Map(), failures = [];
+  for (const employee of mappedEmployees) {
+    const employeeId = String(employee.employee_id);
+    for (const categoryId of categories) {
+      let lastItemId = null, page = 0;
+      do {
+        const body = { employeeId: Number(employeeId), categoryId };
+        if (lastItemId) body.lastItemId = Number(lastItemId);
+        let response, data = {};
+        try {
+          response = await fetch("https://api.avito.ru/listItemsByEmployeeIdV1", {
+            method: "POST", headers: { ...headers, "Content-Type": "application/json", ...employeeHeaders },
+            body: JSON.stringify(body), signal: AbortSignal.timeout(20000)
+          });
+          data = await response.json().catch(() => ({}));
+        } catch (error) {
+          failures.push("Сотрудник Avito " + employeeId + ": " + String(error?.message || error).slice(0, 100));
+          break;
+        }
+        if (!response.ok) { failures.push("Сотрудник Avito " + employeeId + ": HTTP " + response.status); break; }
+        const ids = Array.isArray(data?.items) ? data.items : [];
+        for (const rawId of ids) {
+          const itemId = String(rawId || "");
+          if (!/^\d+$/.test(itemId) || itemId === "0") continue;
+          if (!itemOwners.has(itemId)) itemOwners.set(itemId, new Map());
+          itemOwners.get(itemId).set(employeeId, String(employeeMap[employeeId]));
+        }
+        lastItemId = ids.length ? String(ids[ids.length - 1]) : null;
+        page++;
+        if (data?.hasNext !== true || !lastItemId || page >= 100) break;
+      } while (true);
+    }
+  }
+  const ambiguous = [...itemOwners.entries()].filter(([, owners]) => owners.size !== 1);
+  const uniqueItems = [...itemOwners.entries()].filter(([, owners]) => owners.size === 1);
+  const maxDetails = 1000, truncated = uniqueItems.length > maxDetails, toCheck = uniqueItems.slice(0, maxDetails);
+  const counts = new Map([...eligible.entries()].map(([id, person]) => [id, {
+    id, name: person.full_name || person.email || "Сотрудник", role: person.role,
+    active: 0, removed: 0, old: 0, blocked: 0, rejected: 0, other: 0, total: 0
+  }]));
+  let detailFailures = 0;
+  for (let start = 0; start < toCheck.length; start += 10) {
+    const batch = toCheck.slice(start, start + 10);
+    const results = await Promise.all(batch.map(async ([itemId, owners]) => {
+      const [employeeId, profileId] = [...owners.entries()][0];
+      const readItemInfo = async userId => {
+        const response = await fetch("https://api.avito.ru/core/v1/accounts/" + encodeURIComponent(userId) + "/items/" + encodeURIComponent(itemId) + "/", {
+          headers: { ...headers, ...employeeHeaders }, signal: AbortSignal.timeout(15000)
+        });
+        const data = await response.json().catch(() => ({}));
+        return { response, data };
+      };
+      try {
+        let info = await readItemInfo(accountId);
+        let status = String(info.data?.status?.value || info.data?.status || "").toLowerCase();
+        // Employee listings can be exposed under the employee's own Avito user ID.
+        if (!info.response.ok || status === "not_found" || status === "another_user") {
+          info = await readItemInfo(employeeId);
+          status = String(info.data?.status?.value || info.data?.status || "").toLowerCase();
+        }
+        if (!info.response.ok) return { profileId, status: "other", failed: true };
+        return { profileId, status: ["active", "removed", "old", "blocked", "rejected"].includes(status) ? status : "other" };
+      } catch { return { profileId, status: "other", failed: true }; }
+    }));
+    for (const result of results) {
+      const row = counts.get(result.profileId);
+      if (!row) continue;
+      row[result.status] = (row[result.status] || 0) + 1;
+      row.total++;
+      if (result.failed) detailFailures++;
+    }
+  }
+  const people = [...counts.values()].filter(row => row.total || mappedEmployees.some(employee => String(employeeMap[String(employee.employee_id)]) === row.id));
+  const totals = people.reduce((out, row) => {
+    for (const key of ["active", "removed", "old", "blocked", "rejected", "other", "total"]) out[key] += row[key];
+    return out;
+  }, { active: 0, removed: 0, old: 0, blocked: 0, rejected: 0, other: 0, total: 0 });
+  const result = {
+    ok: true, checked_at: new Date().toISOString(), cached: false, account_id: accountId,
+    categories_checked: categories.size, employees_checked: mappedEmployees.length,
+    unique_ads_found: uniqueItems.length, ambiguous_ads: ambiguous.length, detail_failures: detailFailures,
+    truncated, people, totals,
+    warning: [
+      failures.length ? "Не все списки объявлений сотрудников удалось получить." : "",
+      ambiguous.length ? "Объявления, закреплённые сразу за несколькими сотрудниками, исключены из подсчёта по сотрудникам." : "",
+      detailFailures ? "Часть объявлений не удалось проверить по статусу; они показаны в «Другие / не проверены»." : "",
+      truncated ? "Проверены первые " + maxDetails + " объявлений из " + uniqueItems.length + "; данные частичные." : ""
+    ].filter(Boolean).join(" ")
+  };
+  await putDoc(sql, "avito_view_state", stateId, { ...state, ads_analytics_cache: result, ads_analytics_updated_at: result.checked_at });
+  return result;
+}
+
 async function avitoDataAudit(sql, profile) {
   if (!isLeader(profile)) throw httpError("Проверять фактическое состояние интеграции может только руководитель или БОСС.", 403);
   const [calls, state, profiles, viewDocs] = await Promise.all([
@@ -4312,6 +4482,7 @@ export async function handler(event) {
     if (input.op === "ai_rejection_analysis") return response(200, await aiRejectionAnalysisOp(sql, profile, input), event);
     if (input.op === "journal") return response(200, await journalOp(sql, profile), event);
     if (input.op === "avito_all") return response(200, await avitoAll(sql, profile), event);
+    if (input.op === "avito_ads_analytics") return response(200, await avitoAdsAnalyticsOp(sql, profile, input), event);
     if (input.op === "avito_calls_clear") return response(200, await avitoCallsClear(sql, profile), event);
     if (input.op === "avito_call_assign") return response(200, await avitoCallAssign(sql, profile, input), event);
     if (input.op === "avito_call_convert") return response(200, await avitoCallConvert(sql, profile, user, input), event);
