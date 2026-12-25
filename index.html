@@ -407,6 +407,19 @@ th,td{padding:10px 9px}
 #modal.avm-modal.avd-modal .avd-audit-error{padding:9px;border:1px solid #a34f4f;border-radius:8px;color:#f1a0a0;font-size:11px}
 #modal.avm-modal.avd-modal h3{margin:15px 0 7px;font-size:13px;color:#f0e8dc}
 </style>
+
+<style id="lz-sidebar-mobile-toggle-fix">
+/* The mobile "Разделы" trigger must not be promoted to a desktop grid item. */
+#app .sidebar-mobile-toggle{display:none!important}
+@media(max-width:900px){
+ #app .sidebar-mobile-toggle{
+  display:inline-flex!important;align-items:center;justify-content:center;
+  width:max-content;max-width:100%;min-height:38px;flex:0 0 auto;
+  align-self:flex-start;justify-self:start;margin:0 0 10px!important;
+  padding:8px 13px!important;white-space:nowrap;cursor:pointer;position:relative;z-index:302;
+ }
+}
+</style>
 </head>
 <body>
 <div id="login" class="login"><h1>Легендиз CRM</h1><p class="muted">Вход для сотрудников отдела продаж</p><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="name@company.ru"><label>Пароль</label><input id="password" type="password" autocomplete="current-password"><div class="actions"><button class="primary" id="loginBtn" onclick="signIn()">Войти</button></div><p id="loginMsg" class="muted"></p><div id="bootstrapBox" class="hidden" style="border-top:1px solid var(--line);margin-top:18px;padding-top:14px"><h2>Первичная настройка CRM</h2><p class="subtle">Создайте первую учётную запись руководителя. Ключ первичной настройки задаётся отдельно в настройках Cloud Function и не хранится в этом файле.</p><label>Имя руководителя</label><input id="setupName" value="Расина" autocomplete="name"><label>Email руководителя</label><input id="setupEmail" type="email" value="rasinalegendiz@legend.ru" autocomplete="email"><label>Новый пароль (не менее 10 символов)</label><input id="setupPassword" type="password" autocomplete="new-password"><label>Ключ первичной настройки</label><input id="setupSecret" type="password" autocomplete="off"><div class="actions"><button class="primary" onclick="bootstrapAdmin()">Создать учётную запись руководителя</button></div><p id="setupMsg" class="muted"></p></div></div>
