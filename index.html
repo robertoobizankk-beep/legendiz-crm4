@@ -1513,8 +1513,7 @@ function avitoCallHint(c){
    (conflict.seller_phone?'<br>Номер продавца: '+esc(conflict.seller_phone):'')+'</div>';
  }
  return '<div class="lz-hint">'+why+(c.seller_phone&&!details?'. Номер продавца: '+esc(c.seller_phone):'')+'</div>'+details;
-}
-function renderAvitoCallWindow(){
+}function renderAvitoCallWindow(){
  const body=$('avitoWindowRows');if(!body)return;
  const employee=$('avitoWindowEmployee')?.value||'',status=$('avitoWindowStatus')?.value||'',query=($('avitoWindowSearch')?.value||'').trim().toLowerCase();
  const all=Array.isArray(avitoData.calls)?avitoData.calls:[];
