@@ -2395,6 +2395,21 @@ async function avitoCallTrackingRun(sql, profile, input, mode) {
         avito_stats_employee_id: statsEmployeeId || existing?.avito_stats_employee_id || null,
         avito_phone_employee_id: phoneEmployeeId || existing?.avito_phone_employee_id || null,
         avito_employee_match_conflict: employeeIdMismatch,
+        avito_employee_evidence: evidenceIds.map(id => ({
+          avito_employee_id: id,
+          crm_profile_id: String(crmEmployeeMap[id] || ""),
+          source: id === String(phoneEmployeeId || "") ? "seller_phone_employee_roster" : "calls_stats_or_listing_daily"
+        })),
+        avito_employee_conflict_details: employeeIdMismatch ? {
+          seller_phone: String(item?.sellerPhone || item?.seller_phone || ""),
+          employee_ids: evidenceIds.map(id => ({
+            avito_employee_id: id,
+            crm_profile_id: String(crmEmployeeMap[id] || ""),
+            source: id === String(phoneEmployeeId || "") ? "seller_phone_employee_roster" : "calls_stats_or_listing_daily"
+          })),
+          mapped_profile_ids: mappedEvidence,
+          reason: "Номер продавца и статистика Avito сопоставлены с разными сотрудниками CRM."
+        } : (existing?.avito_employee_conflict_details || null),
         assignment_source: assignmentSource,
         assignment_confidence: assignmentConfidence,
         account_id: null, imported_at: existing?.imported_at || now.toISOString(),
@@ -3498,11 +3513,14 @@ function avitoNormalizeEmployeePhone(value) {
 
 function avitoProfileByPersonalPhone(profiles, sellerPhone) {
   const phone = avitoNormalizeEmployeePhone(sellerPhone);
-  if (!phone) return { profile_id: "", ambiguous: false };
+  if (!phone) return { profile_id: "", profile_ids: [], ambiguous: false };
+  // Match only explicitly linked Avito numbers. A generic CRM contact phone
+  // is not proof that Avito routed this call to that employee.
   const matches = (profiles || []).filter(item => item.is_active !== false &&
-    [item.avito_linked_phone, ...(Array.isArray(item.avito_linked_phones) ? item.avito_linked_phones : []), item.phone, item.personal_phone]
+    [item.avito_linked_phone, ...(Array.isArray(item.avito_linked_phones) ? item.avito_linked_phones : [])]
       .some(value => value && avitoNormalizeEmployeePhone(value) === phone));
-  return { profile_id: matches.length === 1 ? String(matches[0].id) : "", ambiguous: matches.length > 1 };
+  const profileIds = [...new Set(matches.map(item => String(item.id)))];
+  return { profile_id: profileIds.length === 1 ? profileIds[0] : "", profile_ids: profileIds, ambiguous: profileIds.length > 1 };
 }
 
 function avitoEmployeeIdBySellerPhone(state, sellerPhone) {
@@ -3590,18 +3608,45 @@ async function avitoReconcileCallOwners(sql, state, limit = 10000) {
       }
     }
 
-    if (conflict) conflicts++;
+    const conflictDetails = {
+      seller_phone: String(sellerPhone || ""),
+      seller_phone_normalized: avitoNormalizeEmployeePhone(sellerPhone),
+      linked_phone_profile_ids: phoneProfile.profile_ids || [],
+      ambiguous_linked_phone: phoneProfile.ambiguous === true,
+      employee_ids: evidence.ids.map(id => ({
+        avito_employee_id: id,
+        crm_profile_id: String(mapping[id] || ""),
+        mapped: !!mapping[id] && activeProfileIds.has(String(mapping[id])),
+        source: id === String(evidence.phoneMatch.employee_id || "") ? "seller_phone_employee_roster" : "calls_stats_or_listing_daily"
+      })),
+      mapped_profile_ids: mappedEvidence,
+      reason: phoneProfile.ambiguous
+        ? "Номер продавца привязан к нескольким профилям CRM."
+        : (mappedEvidence.length > 1
+          ? "Статистика Avito и номер продавца указывают на разных сотрудников CRM."
+          : (unmappedEvidence && evidence.ids.length
+            ? "Один или несколько ID сотрудников Avito не сопоставлены с профилями CRM."
+            : "Источники определения сотрудника противоречат друг другу."))
+    };
+    if (conflict) {
+      // Never keep an automatic target when independent evidence disagrees.
+      targetId = "";
+      targetSource = "avito_employee_identity_conflict";
+      targetConfidence = "conflict";
+      conflicts++;
+    }
     if (!targetId) {
       // Обновление снимка объявлений не должно снимать уже назначенные звонки.
       if (!conflict && evidence.ids.length === 0 && source === "avito_item_owner_snapshot"
           && activeProfileIds.has(String(call.owner_id || ""))) continue;
-      if (call.owner_id && automaticSources.has(source)) {
+      if (conflict || (call.owner_id && automaticSources.has(source))) {
         if (reassigned >= limit) { remaining++; continue; }
         await putDoc(sql, "avito_calls", call.id, {
           ...call, owner_id: null, unassigned: true,
           assignment_source: conflict ? "avito_employee_identity_conflict" : "avito_employee_mapping_removed",
           assignment_confidence: conflict ? "conflict" : "unresolved",
           avito_employee_evidence: evidence.ids,
+          avito_employee_conflict_details: conflict ? conflictDetails : (call.avito_employee_conflict_details || null),
           avito_employee_match_conflict: conflict,
           updated_at: new Date().toISOString()
         });
@@ -3617,6 +3662,7 @@ async function avitoReconcileCallOwners(sql, state, limit = 10000) {
     await putDoc(sql, "avito_calls", call.id, {
       ...call, owner_id: targetId, unassigned: false,
       avito_employee_evidence: evidence.ids,
+      avito_employee_conflict_details: conflict ? conflictDetails : null,
       avito_employee_match_conflict: conflict,
       assignment_source: targetSource,
       assignment_confidence: targetConfidence,

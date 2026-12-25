@@ -1496,7 +1496,23 @@ function renderAvito(){
 function avitoCallHint(c){
  const why=c.avito_employee_match_conflict?'Данные о сотруднике расходятся':c.owner_id?'':!c.ad_id?'Avito не передал объявление':'Сотрудник не определён';
  if(!why)return '';
- return '<div class="lz-hint">'+why+(c.seller_phone?'. Номер продавца: '+esc(c.seller_phone):'')+'</div>';
+ let details='';
+ const conflict=c.avito_employee_conflict_details;
+ if(c.avito_employee_match_conflict&&conflict){
+  const names=id=>{const p=(avitoData.employees||[]).find(x=>String(x.id)===String(id));return p?.name||('CRM ID '+id)};
+  const evidence=Array.isArray(conflict.employee_ids)?conflict.employee_ids:[];
+  const rows=evidence.map(x=>{
+   const who=x.crm_profile_id?names(x.crm_profile_id):'Не сопоставлен';
+   const source=x.source==='seller_phone_employee_roster'?'номер продавца / сотрудники Avito':'статистика объявления и даты';
+   return esc(source)+': Avito ID '+esc(x.avito_employee_id)+' → '+esc(who);
+  });
+  const linked=(conflict.linked_phone_profile_ids||[]).map(names).join(', ');
+  details='<div class="lz-hint">Причина: '+esc(conflict.reason||'Источники определения сотрудника не совпали.')+
+   (rows.length?'<br>'+rows.join('<br>'):'')+
+   (linked?'<br>Профили, привязанные к номеру: '+esc(linked):'')+
+   (conflict.seller_phone?'<br>Номер продавца: '+esc(conflict.seller_phone):'')+'</div>';
+ }
+ return '<div class="lz-hint">'+why+(c.seller_phone&&!details?'. Номер продавца: '+esc(c.seller_phone):'')+'</div>'+details;
 }
 function renderAvitoCallWindow(){
  const body=$('avitoWindowRows');if(!body)return;
