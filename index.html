@@ -3260,4 +3260,18 @@ button.primary,.primary{background:var(--accent);border-color:var(--accent);colo
 @media(max-width:760px){input,select,textarea{font-size:16px}th,td{padding:9px 10px}button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<style id="legendiz-funnel-content-height-fix">
+/* Funnel columns size to their own cards, not the tallest column or viewport. */
+#tab-pipeline .pipeline-wrap{
+  align-items:start;
+  grid-auto-rows:max-content;
+}
+#tab-pipeline .pipeline-col{
+  align-self:start;
+  height:max-content;
+  min-height:0;
+  max-height:none;
+  overflow:visible;
+}
+</style>
 </body></html>
